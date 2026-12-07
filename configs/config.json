@@ -3,23 +3,22 @@
   "project_name": "Social Media Advertising and Online Shopping Behavior",
   "research_type": "quantitative",
   "dataset": {
-    "input_file": "data/sample/survey_sample.csv",
+    "input_file": "data/raw/survey_responses.csv",
+    "processed_file": "data/processed/survey_cleaned.csv",
     "output_file": "results/benchmark_results.json",
-    "sample_type": "synthetic_test_data"
+    "sample_type": "real_survey_data",
+    "expected_responses": 30
   },
   "variables": {
     "independent": [
+      "advertising_perception",
       "advertising_exposure",
       "perceived_credibility"
     ],
     "dependent": [
+      "advertising_engagement",
       "purchase_intention",
       "purchase_decision"
-    ],
-    "controlled": [
-      "social_media_usage",
-      "shopping_frequency",
-      "monthly_budget"
     ]
   },
   "measurement": {
@@ -30,16 +29,19 @@
   "benchmark": {
     "primary_metric": "spearman_correlation",
     "secondary_metrics": [
-      "mean_purchase_intention",
-      "purchase_decision_rate",
-      "execution_time"
+      "spearman_p_value",
+      "logistic_regression",
+      "log_loss",
+      "purchase_decision_rate"
     ],
     "guardrail_metrics": [
       "missing_value_rate",
       "valid_response_rate"
     ],
     "baseline_correlation": 0.0,
+    "significance_level": 0.05,
     "random_seed": 2026,
+    "bootstrap_iterations": 1000,
     "timeout_seconds": 60
   }
 }
