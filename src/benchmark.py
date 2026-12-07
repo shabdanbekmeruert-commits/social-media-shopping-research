@@ -1,174 +1,148 @@
 
-import csv
 import json
-import math
-import time
 from pathlib import Path
 
-# Project folders
+import numpy as np
+import pandas as pd
+import statsmodels.api as sm
+
+from scipy.stats import spearmanr
+
 ROOT = Path(__file__).resolve().parent.parent
 
-# Read experiment settings
 with open(ROOT / "configs/config.json", encoding="utf-8") as file:
     config = json.load(file)
 
-input_path = ROOT / config["dataset"]["input_file"]
-output_path = ROOT / config["dataset"]["output_file"]
-
-start_time = time.perf_counter()
-
-# Read sample survey data
-with open(input_path, newline="", encoding="utf-8") as file:
-    reader = csv.DictReader(file)
-    data = list(reader)
-
-# Variables from our research
-exposure = []
-credibility = []
-intention = []
-decisions = []
-
-valid_rows = 0
-missing_rows = 0
-
-required_columns = (
-    ["student_id"]
-    + config["variables"]["independent"]
-    + config["variables"]["dependent"]
-    + config["variables"]["controlled"]
+df = pd.read_csv(
+    ROOT / config["dataset"]["processed_file"]
 )
 
-if not data:
-    raise ValueError("The sample dataset is empty.")
+# Research questions
+def correlation(x, y):
+    rho, p_value = spearmanr(df[x], df[y])
 
-for column in required_columns:
-    if column not in data[0]:
-        raise ValueError(f"Missing column: {column}")
+    return {
+        "spearman_rho": float(rho),
+        "p_value": float(p_value)
+    }
 
-minimum = config["measurement"]["likert_min"]
-maximum = config["measurement"]["likert_max"]
-allowed_decisions = config["measurement"]["purchase_decision_values"]
+# RQ1
+rq1 = correlation(
+    "advertising_perception",
+    "advertising_engagement"
+)
 
-for row in data:
-    if any(not row[column].strip() for column in required_columns):
-        missing_rows += 1
-        continue
+# RQ2
+rq2 = correlation(
+    "advertising_exposure",
+    "purchase_intention"
+)
 
-    try:
-        scores = [
-            int(row[column])
-            for column in required_columns
-            if column not in ("student_id", "purchase_decision")
-        ]
-        decision = int(row["purchase_decision"])
+# RQ3
+rq3 = correlation(
+    "perceived_credibility",
+    "purchase_decision"
+)
 
-        if not all(minimum <= score <= maximum for score in scores):
-            continue
-        if decision not in allowed_decisions:
-            continue
+# Logistic Regression
+X = sm.add_constant(df["perceived_credibility"])
+y = df["purchase_decision"]
 
-        exposure.append(int(row["advertising_exposure"]))
-        credibility.append(int(row["perceived_credibility"]))
-        intention.append(int(row["purchase_intention"]))
-        decisions.append(decision)
-        valid_rows += 1
+model = sm.Logit(y, X).fit(disp=False)
 
-    except ValueError:
-        continue
+predictions = model.predict(X)
 
-if valid_rows < 3:
-    raise ValueError("At least three valid responses are required.")
+# Baseline model
+baseline_probability = y.mean()
 
+baseline_predictions = np.full(
+    len(y), baseline_probability
+)
 
-# Calculate average
-def mean(values):
-    return sum(values) / len(values)
+# Log Loss
+def log_loss(actual, predicted):
+    predicted = np.clip(predicted, 1e-15, 1 - 1e-15)
 
-
-# Average ranks, including tied values
-def ranks(values):
-    ordered = sorted(enumerate(values), key=lambda item: item[1])
-    result = [0.0] * len(values)
-    index = 0
-
-    while index < len(ordered):
-        end = index + 1
-        while end < len(ordered) and ordered[end][1] == ordered[index][1]:
-            end += 1
-
-        average_rank = (index + 1 + end) / 2
-        for position in range(index, end):
-            result[ordered[position][0]] = average_rank
-
-        index = end
-
-    return result
-
-
-# Spearman correlation
-def spearman(x, y):
-    rx = ranks(x)
-    ry = ranks(y)
-
-    mx = mean(rx)
-    my = mean(ry)
-
-    numerator = sum(
-        (a - mx) * (b - my)
-        for a, b in zip(rx, ry)
+    return float(
+        -np.mean(
+            actual * np.log(predicted)
+            + (1 - actual) * np.log(1 - predicted)
+        )
     )
 
-    denominator = math.sqrt(
-        sum((a - mx) ** 2 for a in rx)
-        * sum((b - my) ** 2 for b in ry)
+baseline_loss = log_loss(y, baseline_predictions)
+model_loss = log_loss(y, predictions)
+
+# Bonferroni correction
+alpha = config["benchmark"]["significance_level"]
+adjusted_alpha = alpha / 3
+
+for result in [rq1, rq2, rq3]:
+    result["significant"] = (
+        result["p_value"] < alpha
     )
 
-    if denominator == 0:
-        return None
+    result["bonferroni_significant"] = (
+        result["p_value"] < adjusted_alpha
+    )
 
-    return numerator / denominator
+# Data quality
+raw = pd.read_csv(
+    ROOT / config["dataset"]["input_file"]
+)
 
-
-total_rows = len(data)
-
-# Main research measurements
-exposure_correlation = spearman(exposure, intention)
-credibility_correlation = spearman(credibility, intention)
-
-# Data quality checks
-missing_value_rate = missing_rows / total_rows
-valid_response_rate = valid_rows / total_rows
-purchase_decision_rate = mean(decisions)
-
-execution_time = time.perf_counter() - start_time
-
+# Final results
 results = {
     "project": config["project_name"],
     "sample_type": config["dataset"]["sample_type"],
-    "total_responses": total_rows,
-    "valid_responses": valid_rows,
+    "total_responses": len(raw),
+    "valid_responses": len(df),
+
     "primary_metric": {
-        "name": "spearman_correlation",
-        "advertising_exposure_vs_purchase_intention": exposure_correlation
+        "RQ2": rq2
     },
+
     "secondary_metrics": {
-        "credibility_vs_purchase_intention": credibility_correlation,
-        "mean_purchase_intention": mean(intention),
-        "purchase_decision_rate": purchase_decision_rate
+        "RQ1": rq1,
+        "RQ3": rq3,
+
+        "logistic_regression": {
+            "intercept": float(model.params["const"]),
+            "coefficient": float(
+                model.params["perceived_credibility"]
+            ),
+            "p_value": float(
+                model.pvalues["perceived_credibility"]
+            ),
+            "baseline_log_loss": baseline_loss,
+            "model_log_loss": model_loss,
+            "evaluation": "in-sample"
+        },
+
+        "purchase_decision_rate": float(y.mean())
     },
+
     "guardrail_metrics": {
-        "missing_value_rate": missing_value_rate,
-        "valid_response_rate": valid_response_rate
+        "missing_value_rate": float(
+            raw.isnull().sum().sum() / raw.size
+        ),
+        "duplicate_responses": int(
+            raw.duplicated().sum()
+        ),
+        "valid_response_rate": len(df) / len(raw)
     },
-    "baseline_correlation": config["benchmark"]["baseline_correlation"],
-    "execution_time_seconds": execution_time
+
+    "baseline_correlation": 0.0,
+    "significance_level": alpha,
+    "bonferroni_threshold": adjusted_alpha
 }
 
 # Save results
-output_path.parent.mkdir(parents=True, exist_ok=True)
+output = ROOT / config["dataset"]["output_file"]
+output.parent.mkdir(parents=True, exist_ok=True)
 
-with open(output_path, "w", encoding="utf-8") as file:
+with open(output, "w", encoding="utf-8") as file:
     json.dump(results, file, indent=4)
 
 print(json.dumps(results, indent=4))
-print(f"\nResults saved to: {output_path}")
+print("Benchmark completed successfully!")
