@@ -1,0 +1,45 @@
+{
+    "project": "Social Media Advertising and Online Shopping Behavior",
+    "sample_type": "real_survey_data",
+    "total_responses": 30,
+    "valid_responses": 30,
+    "primary_metric": {
+        "RQ2": {
+            "spearman_rho": 0.4160498113487214,
+            "p_value": 0.022210130216264744,
+            "significant": true,
+            "bonferroni_significant": false
+        }
+    },
+    "secondary_metrics": {
+        "RQ1": {
+            "spearman_rho": 0.7226922930212019,
+            "p_value": 6.4787948669269746e-06,
+            "significant": true,
+            "bonferroni_significant": true
+        },
+        "RQ3": {
+            "spearman_rho": 0.023524111703793753,
+            "p_value": 0.9017992299800627,
+            "significant": false,
+            "bonferroni_significant": false
+        },
+        "logistic_regression": {
+            "intercept": 0.07955483116378995,
+            "coefficient": 0.38495251944485703,
+            "p_value": 0.5295742133640375,
+            "baseline_log_loss": 0.5432727813369008,
+            "model_log_loss": 0.5366396630549298,
+            "evaluation": "in-sample"
+        },
+        "purchase_decision_rate": 0.7666666666666667
+    },
+    "guardrail_metrics": {
+        "missing_value_rate": 0.0,
+        "duplicate_responses": 0,
+        "valid_response_rate": 1.0
+    },
+    "baseline_correlation": 0.0,
+    "significance_level": 0.05,
+    "bonferroni_threshold": 0.016666666666666666
+}
