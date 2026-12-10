@@ -17,4 +17,29 @@ jobs:
         run: docker build -t social-media-study .
 
       - name: Run research pipeline
-        run: docker run --rm social-media-study
+        run: docker run --name research-container social-media-study
+
+      - name: Export research results
+        run: |
+          WORKDIR=$(docker inspect --format='{{.Config.WorkingDir}}' research-container)
+          WORKDIR=${WORKDIR%/}
+
+          mkdir -p artifacts/results
+          mkdir -p artifacts/figures
+          mkdir -p artifacts/processed
+
+          docker cp "research-container:${WORKDIR}/results/." artifacts/results/
+          docker cp "research-container:${WORKDIR}/reports/figures/." artifacts/figures/
+          docker cp "research-container:${WORKDIR}/data/processed/." artifacts/processed/
+
+      - name: Upload research artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: research-results
+          path: artifacts/
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Clean up Docker container
+        if: always()
+        run: docker rm -f research-container || true
