@@ -5,7 +5,7 @@ import numpy as np
 import pandas as pd
 import statsmodels.api as sm
 
-from scipy.stats import spearmanr
+from scipy.stats import spearmanr, mannwhitneyu, chi2
 from statsmodels.stats.proportion import proportion_confint
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -165,6 +165,104 @@ baseline_loss = log_loss(y, baseline_predictions)
 model_loss = log_loss(y, predictions)
 
 
+# Additional RQ3 analysis
+# Requested by peer reviewers
+
+purchasers = df.loc[
+    df["purchase_decision"] == 1,
+    "perceived_credibility"
+].to_numpy()
+
+non_purchasers = df.loc[
+    df["purchase_decision"] == 0,
+    "perceived_credibility"
+].to_numpy()
+
+
+# Mann-Whitney U Test
+u_statistic, mw_p_value = mannwhitneyu(
+    purchasers,
+    non_purchasers,
+    alternative="two-sided",
+    method="asymptotic"
+)
+
+
+# Cliff's Delta effect size
+def cliffs_delta(group1, group2):
+    differences = (
+        group1[:, None] - group2[None, :]
+    )
+
+    return float(
+        np.mean(np.sign(differences))
+    )
+
+
+delta = cliffs_delta(
+    purchasers,
+    non_purchasers
+)
+
+
+# Bootstrap confidence interval for Cliff's Delta
+delta_rng = np.random.default_rng(seed)
+
+bootstrap_deltas = []
+
+for _ in range(bootstrap_iterations):
+
+    sample1 = delta_rng.choice(
+        purchasers,
+        size=len(purchasers),
+        replace=True
+    )
+
+    sample2 = delta_rng.choice(
+        non_purchasers,
+        size=len(non_purchasers),
+        replace=True
+    )
+
+    bootstrap_deltas.append(
+        cliffs_delta(sample1, sample2)
+    )
+
+delta_lower, delta_upper = np.percentile(
+    bootstrap_deltas,
+    [2.5, 97.5]
+)
+
+
+# Likelihood Ratio Test
+lr_statistic = max(
+    0.0,
+    float(2 * (model.llf - model.llnull))
+)
+
+lr_df = int(model.df_model)
+
+lr_p_value = float(
+    chi2.sf(lr_statistic, lr_df)
+)
+
+
+# Model diagnostics
+purchaser_count = len(purchasers)
+non_purchaser_count = len(non_purchasers)
+
+number_of_predictors = 1
+
+minority_per_predictor = (
+    min(purchaser_count, non_purchaser_count)
+    / number_of_predictors
+)
+
+model_converged = bool(
+    model.mle_retvals.get("converged", False)
+)
+
+
 # Purchase decision rate and Wilson confidence interval
 purchase_count = int(y.sum())
 total_count = len(y)
@@ -200,6 +298,50 @@ results = {
         "RQ1": rq1,
         "RQ3": rq3,
 
+        "RQ3_group_comparison": {
+
+            "test": "Mann-Whitney U",
+            "analysis_type": "exploratory",
+
+            "purchasers_n": purchaser_count,
+            "non_purchasers_n": non_purchaser_count,
+
+            "purchasers_median": float(
+                np.median(purchasers)
+            ),
+
+            "non_purchasers_median": float(
+                np.median(non_purchasers)
+            ),
+
+            "purchasers_iqr": float(
+                np.percentile(purchasers, 75)
+                - np.percentile(purchasers, 25)
+            ),
+
+            "non_purchasers_iqr": float(
+                np.percentile(non_purchasers, 75)
+                - np.percentile(non_purchasers, 25)
+            ),
+
+            "u_statistic": float(u_statistic),
+            "p_value": float(mw_p_value),
+
+            "cliffs_delta": delta,
+
+            "cliffs_delta_ci_95": {
+                "lower": float(delta_lower),
+                "upper": float(delta_upper)
+            },
+
+            "bootstrap_iterations": bootstrap_iterations,
+
+            "effect_direction": (
+                "positive values indicate higher "
+                "credibility among purchasers"
+            )
+        },
+
         "logistic_regression": {
             "intercept": float(model.params["const"]),
             "coefficient": coefficient,
@@ -221,7 +363,23 @@ results = {
             "baseline_log_loss": baseline_loss,
             "model_log_loss": model_loss,
             "evaluation": "in-sample",
-            "analysis_type": "exploratory"
+            "analysis_type": "exploratory",
+
+            "likelihood_ratio_test": {
+                "statistic": lr_statistic,
+                "degrees_of_freedom": lr_df,
+                "p_value": lr_p_value
+            },
+
+            "model_diagnostics": {
+                "converged": model_converged,
+                "purchasers": purchaser_count,
+                "non_purchasers": non_purchaser_count,
+                "number_of_predictors": number_of_predictors,
+                "minority_cases_per_predictor": (
+                    minority_per_predictor
+                )
+            }
         },
 
         "purchase_decision_rate": purchase_rate,
