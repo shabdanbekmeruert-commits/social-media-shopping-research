@@ -45,6 +45,25 @@
                 "valid_iterations": 1000
             }
         },
+        "RQ3_group_comparison": {
+            "test": "Mann-Whitney U",
+            "analysis_type": "exploratory",
+            "purchasers_n": 23,
+            "non_purchasers_n": 7,
+            "purchasers_median": 3.0,
+            "non_purchasers_median": 3.0,
+            "purchasers_iqr": 1.0,
+            "non_purchasers_iqr": 0.5,
+            "u_statistic": 83.0,
+            "p_value": 0.9192766152466874,
+            "cliffs_delta": 0.031055900621118012,
+            "cliffs_delta_ci_95": {
+                "lower": -0.422360248447205,
+                "upper": 0.49083850931677003
+            },
+            "bootstrap_iterations": 1000,
+            "effect_direction": "positive values indicate higher credibility among purchasers"
+        },
         "logistic_regression": {
             "intercept": 0.07955483116379176,
             "coefficient": 0.38495251944485637,
@@ -62,7 +81,19 @@
             "baseline_log_loss": 0.5432727813369008,
             "model_log_loss": 0.5366396630549297,
             "evaluation": "in-sample",
-            "analysis_type": "exploratory"
+            "analysis_type": "exploratory",
+            "likelihood_ratio_test": {
+                "statistic": 0.39798709941447896,
+                "degrees_of_freedom": 1,
+                "p_value": 0.5281306376547157
+            },
+            "model_diagnostics": {
+                "converged": true,
+                "purchasers": 23,
+                "non_purchasers": 7,
+                "number_of_predictors": 1,
+                "minority_cases_per_predictor": 7.0
+            }
         },
         "purchase_decision_rate": 0.7666666666666667,
         "purchase_decision_count": 23,
