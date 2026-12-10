@@ -1,4 +1,3 @@
-
 import json
 from pathlib import Path
 
@@ -20,6 +19,9 @@ print("Duplicate responses:", df.duplicated().sum())
 # Rename survey questions
 df.columns = [f"Q{i}" for i in range(1, 18)]
 
+# Preserve original survey responses
+raw_responses = df.copy()
+
 # Convert frequency responses to numeric scores
 frequency = {
     "Never": 1,
@@ -31,10 +33,26 @@ frequency = {
 
 for col in ["Q7", "Q8"]:
     df[col] = pd.to_numeric(
-        df[col].str.extract(r"(\d+)")[0]
+        df[col].astype(str).str.extract(r"(\d+)")[0]
     )
 
 df["Q9"] = df["Q9"].str.strip().map(frequency)
+
+# Convert Likert-scale items to numeric values
+likert_items = [
+    "Q4", "Q5", "Q6", "Q7", "Q8",
+    "Q9", "Q11", "Q12", "Q13"
+]
+
+for col in likert_items:
+    df[col] = pd.to_numeric(df[col], errors="coerce")
+
+# Validate individual survey items
+if df[likert_items].isnull().any().any():
+    raise ValueError("Missing or invalid Likert-scale values.")
+
+if not df[likert_items].isin(range(1, 6)).all().all():
+    raise ValueError("Likert-scale values must be between 1 and 5.")
 
 # Create research variables
 cleaned = pd.DataFrame()
@@ -113,5 +131,126 @@ summary.to_csv(
     index_label="metric"
 )
 
+print("\nDescriptive Statistics:")
 print(summary.round(4))
+
+# ==========================================
+# Reliability Analysis: Cronbach's Alpha
+# ==========================================
+
+def cronbach_alpha(items):
+    k = items.shape[1]
+
+    if k < 2:
+        return None
+
+    item_variances = items.var(axis=0, ddof=1)
+    total_variance = items.sum(axis=1).var(ddof=1)
+
+    if total_variance <= 0:
+        return None
+
+    alpha = (k / (k - 1)) * (
+        1 - item_variances.sum() / total_variance
+    )
+
+    return float(alpha)
+
+
+scales = {
+    "advertising_perception": ["Q4", "Q5", "Q6"],
+    "advertising_engagement": ["Q7", "Q8"],
+    "perceived_credibility": ["Q12", "Q13"]
+}
+
+reliability_results = {}
+
+for scale, questions in scales.items():
+
+    alpha_value = cronbach_alpha(df[questions])
+
+    reliability_results[scale] = {
+        "items": questions,
+        "number_of_items": len(questions),
+        "sample_size": len(df),
+        "cronbach_alpha": alpha_value
+    }
+
+    # Additional information for two-item scales
+    if len(questions) == 2:
+        item_correlation = df[questions[0]].corr(
+            df[questions[1]]
+        )
+
+        reliability_results[scale][
+            "inter_item_correlation"
+        ] = (
+            float(item_correlation)
+            if pd.notna(item_correlation)
+            else None
+        )
+
+results_dir = ROOT / "results"
+results_dir.mkdir(parents=True, exist_ok=True)
+
+with open(
+    results_dir / "reliability_results.json",
+    "w",
+    encoding="utf-8"
+) as file:
+    json.dump(reliability_results, file, indent=4)
+
+print("\nReliability Analysis:")
+print(json.dumps(reliability_results, indent=4))
+
+# ==========================================
+# Survey Response Statistics
+# ==========================================
+
+response_statistics = []
+
+for question in raw_responses.columns:
+
+    counts = raw_responses[question].value_counts(
+        dropna=False
+    )
+
+    for response, count in counts.items():
+
+        response_statistics.append({
+            "question": question,
+            "response": str(response),
+            "count": int(count),
+            "percentage": round(
+                count / len(raw_responses) * 100, 2
+            )
+        })
+
+response_statistics = pd.DataFrame(
+    response_statistics
+)
+
+response_statistics.to_csv(
+    results_dir / "survey_response_statistics.csv",
+    index=False
+)
+
+# Print response distributions for research items
+print("\nSurvey Response Statistics:")
+
+research_questions = [
+    "Q4", "Q5", "Q6", "Q7", "Q8",
+    "Q9", "Q11", "Q12", "Q13", "Q14"
+]
+
+print(
+    response_statistics[
+        response_statistics["question"].isin(
+            research_questions
+        )
+    ].to_string(index=False)
+)
+
+print("\nReliability analysis completed successfully!")
+print("Survey response statistics completed successfully!")
 print("Processing completed successfully!")
