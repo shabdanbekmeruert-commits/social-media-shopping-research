@@ -1,0 +1,12 @@
+item,question,n,median,q1,q3,iqr,count_0,percent_0,count_1,percent_1,count_2,percent_2,count_3,percent_3,count_4,percent_4,count_5,percent_5
+Q4,4. Social media advertisements are useful for discovering new products.,30,3.0,3.0,4.0,1.0,,,0,0.0,3.0,10.0,13.0,43.33,8.0,26.67,6.0,20.0
+Q5,5. Social media advertisements are relevant to my interests.,30,3.0,3.0,4.0,1.0,,,0,0.0,5.0,16.67,12.0,40.0,10.0,33.33,3.0,10.0
+Q6,6. Social media advertisements are interesting to me.,30,3.0,3.0,3.75,0.75,,,0,0.0,4.0,13.33,18.0,60.0,2.0,6.67,6.0,20.0
+Q7,7. How often do you click on advertisements to learn more about products?,30,3.0,3.0,3.75,0.75,,,0,0.0,5.0,16.67,17.0,56.67,7.0,23.33,1.0,3.33
+Q8,"8. How often do you save, share, or check products after seeing advertisements?",30,3.0,3.0,3.75,0.75,,,0,0.0,5.0,16.67,17.0,56.67,8.0,26.67,0.0,0.0
+Q9,9. How often do you see advertisements while using social media?,30,3.0,3.0,4.0,1.0,,,1,3.33,3.0,10.0,15.0,50.0,8.0,26.67,3.0,10.0
+Q10,10. Seeing social media advertisements makes me interested in buying advertised products.,30,3.0,3.0,4.0,1.0,,,1,3.33,4.0,13.33,16.0,53.33,6.0,20.0,3.0,10.0
+Q11,11. I would consider buying a product online after seeing its advertisement on social media.,30,3.0,3.0,4.0,1.0,,,1,3.33,2.0,6.67,16.0,53.33,10.0,33.33,1.0,3.33
+Q12,12. I believe that product information in social media advertisements is generally accurate.,30,3.0,2.0,3.0,1.0,,,2,6.67,7.0,23.33,14.0,46.67,7.0,23.33,0.0,0.0
+Q13,13. Social media advertisements from familiar brands seem trustworthy to me.,30,3.0,3.0,3.0,0.0,,,3,10.0,2.0,6.67,19.0,63.33,4.0,13.33,2.0,6.67
+Q14,14. Have you purchased a product online after seeing its advertisement on social media in the past three months?,30,1.0,1.0,1.0,0.0,7.0,23.33,23,76.67,,,,,,,,
