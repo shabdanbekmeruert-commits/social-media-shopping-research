@@ -7,32 +7,69 @@
         "RQ2": {
             "spearman_rho": 0.4160498113487214,
             "p_value": 0.022210130216264744,
+            "bonferroni_adjusted_p_value": 0.06663039064879422,
             "significant": true,
-            "bonferroni_significant": false
+            "bonferroni_significant": false,
+            "bootstrap_ci_95": {
+                "lower": 0.05546803383025327,
+                "upper": 0.7199811333762521,
+                "confidence_level": 0.95,
+                "valid_iterations": 1000
+            }
         }
     },
     "secondary_metrics": {
         "RQ1": {
             "spearman_rho": 0.7226922930212019,
             "p_value": 6.4787948669269746e-06,
+            "bonferroni_adjusted_p_value": 1.9436384600780925e-05,
             "significant": true,
-            "bonferroni_significant": true
+            "bonferroni_significant": true,
+            "bootstrap_ci_95": {
+                "lower": 0.44243624701126366,
+                "upper": 0.9025837085148708,
+                "confidence_level": 0.95,
+                "valid_iterations": 1000
+            }
         },
         "RQ3": {
             "spearman_rho": 0.023524111703793753,
             "p_value": 0.9017992299800627,
+            "bonferroni_adjusted_p_value": 1.0,
             "significant": false,
-            "bonferroni_significant": false
+            "bonferroni_significant": false,
+            "bootstrap_ci_95": {
+                "lower": -0.32899428899422095,
+                "upper": 0.35339189037698093,
+                "confidence_level": 0.95,
+                "valid_iterations": 1000
+            }
         },
         "logistic_regression": {
-            "intercept": 0.07955483116378995,
-            "coefficient": 0.38495251944485703,
-            "p_value": 0.5295742133640375,
+            "intercept": 0.07955483116379176,
+            "coefficient": 0.38495251944485637,
+            "standard_error": 0.6123419612285528,
+            "p_value": 0.5295742133640362,
+            "coefficient_ci_95": {
+                "lower": -0.8152156707857292,
+                "upper": 1.585120709675442
+            },
+            "odds_ratio": 1.4695445449938407,
+            "odds_ratio_ci_95": {
+                "lower": 0.4425438732835224,
+                "upper": 4.879880391740501
+            },
             "baseline_log_loss": 0.5432727813369008,
-            "model_log_loss": 0.5366396630549298,
-            "evaluation": "in-sample"
+            "model_log_loss": 0.5366396630549297,
+            "evaluation": "in-sample",
+            "analysis_type": "exploratory"
         },
-        "purchase_decision_rate": 0.7666666666666667
+        "purchase_decision_rate": 0.7666666666666667,
+        "purchase_decision_count": 23,
+        "purchase_rate_wilson_ci_95": {
+            "lower": 0.5907167384187783,
+            "upper": 0.882076118555105
+        }
     },
     "guardrail_metrics": {
         "missing_value_rate": 0.0,
@@ -41,5 +78,9 @@
     },
     "baseline_correlation": 0.0,
     "significance_level": 0.05,
-    "bonferroni_threshold": 0.016666666666666666
+    "bonferroni_threshold": 0.016666666666666666,
+    "multiple_testing_method": "Bonferroni",
+    "number_of_correlation_tests": 3,
+    "bootstrap_iterations": 1000,
+    "random_seed": 2026
 }

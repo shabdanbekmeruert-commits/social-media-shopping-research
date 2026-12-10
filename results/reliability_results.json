@@ -1,0 +1,32 @@
+{
+    "advertising_perception": {
+        "items": [
+            "Q4",
+            "Q5",
+            "Q6"
+        ],
+        "number_of_items": 3,
+        "sample_size": 30,
+        "cronbach_alpha": 0.7782292557741659
+    },
+    "advertising_engagement": {
+        "items": [
+            "Q7",
+            "Q8"
+        ],
+        "number_of_items": 2,
+        "sample_size": 30,
+        "cronbach_alpha": 0.7009992313604918,
+        "inter_item_correlation": 0.5422672408705086
+    },
+    "perceived_credibility": {
+        "items": [
+            "Q12",
+            "Q13"
+        ],
+        "number_of_items": 2,
+        "sample_size": 30,
+        "cronbach_alpha": 0.4035874439461884,
+        "inter_item_correlation": 0.253969912931886
+    }
+}
